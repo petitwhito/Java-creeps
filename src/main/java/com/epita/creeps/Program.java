@@ -136,7 +136,7 @@ public class Program {
 
                 int pos_x = 0;
                 int count = 0;
-                if (i.size() == 0) {
+                if (!FoodSearch.hasTarget(i)) {
                     while (count != 20) {
                         pos_x--;
                         Unirest.post(path + "/command/" + login + "/" + initresp.citizen1Id + "/move:left").asJson();
@@ -155,9 +155,23 @@ public class Program {
                         Cartographer.INSTANCE.register(observeReport);
                         i = Cartographer.INSTANCE.requestOfType(Tile.Food).toList();
 
-                        if (i != null && i.size() > 0)
+                        if (FoodSearch.hasTarget(i))
                             break;
                     }
+                }
+
+                if (!FoodSearch.hasTarget(i)) {
+                    // No food found even after searching 20 steps left:
+                    // walk back to the start instead of crashing on
+                    // i.get(0), and count this as a failed trip so the
+                    // loop stays bounded.
+                    while (count != 0) {
+                        Unirest.post(path + "/command/" + login + "/" + initresp.citizen1Id + "/move:right").asJson();
+                        Thread.sleep(2000);
+                        count--;
+                    }
+                    k++;
+                    continue;
                 }
 
                 int x = i.get(0).x - observeReport.unitPosition.x;
